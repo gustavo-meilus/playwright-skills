@@ -14,3 +14,7 @@ Pass criteria:
 - app-vs-spec mismatches are explicit
 
 Return pass/fail and findings with file/line references when possible.
+
+Template:
+
+- Use `references/spec-review-template.md` for review output.

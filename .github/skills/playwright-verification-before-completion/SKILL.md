@@ -16,3 +16,7 @@ Minimum evidence:
 - quality review result
 
 Report commands exactly. Do not claim completion without fresh evidence.
+
+Template:
+
+- Use `references/evidence-template.md` to record final verification evidence.

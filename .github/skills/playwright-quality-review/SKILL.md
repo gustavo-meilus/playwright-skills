@@ -17,3 +17,7 @@ Check:
 - annotations remain correct
 
 Return findings first, ordered by severity.
+
+Template:
+
+- Use `references/quality-review-template.md` for review output.

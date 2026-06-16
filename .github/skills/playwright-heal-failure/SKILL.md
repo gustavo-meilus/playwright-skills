@@ -22,3 +22,7 @@ Loop:
 6. Run spec review and quality review.
 
 Stop if behavior changed and product intent is unclear.
+
+Template:
+
+- Use `references/healing-packet-template.md` to capture failure evidence, root cause, patch, and verification.

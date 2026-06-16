@@ -23,3 +23,7 @@ Rules:
 - run focused test when possible
 
 After generation, invoke annotation validation, spec review, quality review, and evidence report.
+
+Template:
+
+- Use `references/scenario-packet-template.md` when receiving or producing scenario packets.
