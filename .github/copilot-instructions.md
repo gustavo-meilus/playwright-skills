@@ -6,12 +6,19 @@ Primary workflow:
 
 1. Use `playwright-controller` for routing.
 2. Use `cornerstone-startup` and `playwright-setup-map` before generation or healing.
-3. Generate one scenario at a time with `playwright-generate-scenario`.
-4. Heal one failing test at a time with `playwright-heal-failure`.
-5. Run annotation validation, spec review, quality review, and evidence reporting before completion.
+3. Use `playwright-brainstorming` and `playwright-writing-plans` before multi-step workflow, agent, skill, hook, or guard changes.
+4. Execute approved plans with `playwright-subagent-driven-development` or `playwright-executing-plans`.
+5. Use `playwright-test-driven-development` or `playwright-tdd` for behavior protected by tests.
+6. Generate one scenario at a time with `playwright-generate-scenario`.
+7. Heal one failing test at a time with `playwright-heal-failure`.
+8. Run annotation validation, annotation quality review, spec review, quality review, and evidence reporting before completion.
 
 Rules:
 
+- Use `playwright-systematic-debugging` before fixing unexpected test, validator, hook, or guard failures.
+- Use `playwright-requesting-code-review` before declaring substantial implementation complete.
+- Use `playwright-receiving-code-review` before applying review feedback.
+- Use `playwright-handoff` when a future session needs exact continuation context.
 - Prefer Playwright user-facing locators: role, label, text, placeholder, alt text, title, and test id.
 - Prefer auto-retrying Playwright assertions.
 - Do not use `page.waitForTimeout`.
