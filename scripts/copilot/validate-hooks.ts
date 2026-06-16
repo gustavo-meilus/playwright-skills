@@ -1,13 +1,103 @@
 import { readFileSync } from 'node:fs';
 
 const hookPath = '.github/hooks/cornerstone-playwright-guardrails.json';
-const config = JSON.parse(readFileSync(hookPath, 'utf8')) as Record<string, unknown>;
-const requiredHooks = ['sessionStart', 'userPromptSubmitted', 'preToolUse', 'postToolUse', 'errorOccurred'];
-const missing = requiredHooks.filter((hook) => !(hook in config));
+const requiredHooks = ['sessionStart', 'userPromptSubmitted', 'preToolUse', 'postToolUse', 'errorOccurred'] as const;
+const hookTypes = ['prompt', 'command'] as const;
 
-if (missing.length > 0) {
-  console.error(`Missing hooks: ${missing.join(', ')}`);
+type HookType = (typeof hookTypes)[number];
+type JsonObject = Record<string, unknown>;
+
+function isObject(value: unknown): value is JsonObject {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasText(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function validateHookEntry(eventName: string, index: number, entry: unknown): string[] {
+  const path = `hooks.${eventName}[${index}]`;
+
+  if (!isObject(entry)) {
+    return [`${path} must be an object.`];
+  }
+
+  const errors: string[] = [];
+  const type = entry.type;
+
+  if (!hasText(type)) {
+    errors.push(`${path} must include type.`);
+    return errors;
+  }
+
+  if (!hookTypes.includes(type as HookType)) {
+    errors.push(`${path}.type must be one of: ${hookTypes.join(', ')}.`);
+    return errors;
+  }
+
+  if (type === 'prompt' && !hasText(entry.prompt)) {
+    errors.push(`${path} with type "prompt" must include prompt.`);
+  }
+
+  if (type === 'command' && !hasText(entry.command) && !hasText(entry.bash) && !hasText(entry.powershell)) {
+    errors.push(`${path} with type "command" must include command, bash, or powershell.`);
+  }
+
+  return errors;
+}
+
+export function validateHookConfig(config: unknown): string[] {
+  const errors: string[] = [];
+
+  if (!isObject(config)) {
+    return ['Hook config must be a JSON object.'];
+  }
+
+  if (config.version !== 1) {
+    errors.push('Missing required top-level version: 1.');
+  }
+
+  if (!isObject(config.hooks)) {
+    errors.push('Missing required top-level hooks object.');
+  }
+
+  for (const eventName of requiredHooks) {
+    if (eventName in config) {
+      errors.push(`Legacy top-level hook event "${eventName}" must be moved under hooks.${eventName}.`);
+    }
+  }
+
+  if (!isObject(config.hooks)) {
+    return errors;
+  }
+
+  for (const eventName of requiredHooks) {
+    if (!(eventName in config.hooks)) {
+      errors.push(`Missing hooks.${eventName}.`);
+      continue;
+    }
+
+    const entries = config.hooks[eventName];
+
+    if (!Array.isArray(entries)) {
+      errors.push(`hooks.${eventName} must be an array.`);
+      continue;
+    }
+
+    entries.forEach((entry, index) => {
+      errors.push(...validateHookEntry(eventName, index, entry));
+    });
+  }
+
+  return errors;
+}
+
+const config = JSON.parse(readFileSync(hookPath, 'utf8')) as unknown;
+const errors = validateHookConfig(config);
+
+if (errors.length > 0) {
+  console.error(errors.join('\n'));
   process.exitCode = 1;
 } else {
-  console.log(`Validated hooks: ${requiredHooks.join(', ')}.`);
+  console.log(`Validated official hooks: ${requiredHooks.join(', ')}.`);
 }
