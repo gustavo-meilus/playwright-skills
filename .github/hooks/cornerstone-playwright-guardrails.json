@@ -1,0 +1,30 @@
+{
+  "sessionStart": {
+    "message": "Local Cornerstone Playwright Copilot ecosystem active. Use .github/agents and .github/skills."
+  },
+  "userPromptSubmitted": {
+    "classify": {
+      "generate tests": "playwright-controller + playwright-generate-scenario",
+      "fix failing test": "playwright-healer + playwright-heal-failure",
+      "annotations": "playwright-annotation-agent",
+      "coverage gaps": "playwright-coverage-analyst"
+    }
+  },
+  "preToolUse": {
+    "warningOnly": true,
+    "guards": [
+      "scripts/copilot/guards/detect-networkidle-sleeps.ts",
+      "scripts/copilot/guards/detect-fixme-only-healing.ts"
+    ]
+  },
+  "postToolUse": {
+    "warningOnly": true,
+    "guards": [
+      "scripts/copilot/guards/detect-unannotated-tests.ts",
+      "scripts/copilot/annotation/validate-pw-annotations.ts"
+    ]
+  },
+  "errorOccurred": {
+    "reportDirectory": "docs/reports"
+  }
+}

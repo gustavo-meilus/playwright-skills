@@ -1,0 +1,20 @@
+{
+  "name": "cornerstone-playwright-skills",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run tests/guards.test.ts tests/annotations.test.ts",
+    "typecheck": "tsc --noEmit",
+    "validate:skills": "tsx scripts/copilot/validate-skills.ts",
+    "validate:hooks": "tsx scripts/copilot/validate-hooks.ts",
+    "guards": "tsx scripts/copilot/guards/detect-networkidle-sleeps.ts tests/fixtures && tsx scripts/copilot/guards/detect-fixme-only-healing.ts tests/fixtures && tsx scripts/copilot/guards/detect-unannotated-tests.ts tests/fixtures",
+    "annotations:validate": "tsx scripts/copilot/annotation/validate-pw-annotations.ts tests/fixtures/annotated.spec.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.12",
+    "tsx": "^4.16.2",
+    "typescript": "^5.5.4",
+    "vitest": "^1.6.0"
+  }
+}
