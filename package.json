@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "vitest run tests/guards.test.ts tests/annotations.test.ts tests/hooks.test.ts",
+    "test": "vitest run tests --exclude \"tests/fixtures/**\"",
     "typecheck": "tsc --noEmit",
     "validate:skills": "tsx scripts/copilot/validate-skills.ts",
     "validate:hooks": "tsx scripts/copilot/validate-hooks.ts",

@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 
 const hookPath = '.github/hooks/cornerstone-playwright-guardrails.json';
 const requiredHooks = ['sessionStart', 'userPromptSubmitted', 'preToolUse', 'postToolUse', 'errorOccurred'] as const;
-const hookTypes = ['prompt', 'command'] as const;
+const hookTypes = ['prompt', 'command', 'http'] as const;
 
 type HookType = (typeof hookTypes)[number];
 type JsonObject = Record<string, unknown>;
@@ -24,12 +24,7 @@ function validateHookEntry(eventName: string, index: number, entry: unknown): st
   }
 
   const errors: string[] = [];
-  const type = entry.type;
-
-  if (!hasText(type)) {
-    errors.push(`${path} must include type.`);
-    return errors;
-  }
+  const type = hasText(entry.type) ? entry.type : 'command';
 
   if (!hookTypes.includes(type as HookType)) {
     errors.push(`${path}.type must be one of: ${hookTypes.join(', ')}.`);
@@ -42,6 +37,10 @@ function validateHookEntry(eventName: string, index: number, entry: unknown): st
 
   if (type === 'command' && !hasText(entry.command) && !hasText(entry.bash) && !hasText(entry.powershell)) {
     errors.push(`${path} with type "command" must include command, bash, or powershell.`);
+  }
+
+  if (type === 'http' && !hasText(entry.url)) {
+    errors.push(`${path} with type "http" must include url.`);
   }
 
   return errors;
@@ -72,13 +71,7 @@ export function validateHookConfig(config: unknown): string[] {
     return errors;
   }
 
-  for (const eventName of requiredHooks) {
-    if (!(eventName in config.hooks)) {
-      errors.push(`Missing hooks.${eventName}.`);
-      continue;
-    }
-
-    const entries = config.hooks[eventName];
+  for (const [eventName, entries] of Object.entries(config.hooks)) {
 
     if (!Array.isArray(entries)) {
       errors.push(`hooks.${eventName} must be an array.`);
@@ -93,14 +86,30 @@ export function validateHookConfig(config: unknown): string[] {
   return errors;
 }
 
+export function validateRepoHookConfig(config: unknown): string[] {
+  const errors = validateHookConfig(config);
+
+  if (!isObject(config) || !isObject(config.hooks)) {
+    return errors;
+  }
+
+  for (const eventName of requiredHooks) {
+    if (!(eventName in config.hooks)) {
+      errors.push(`Missing hooks.${eventName}.`);
+    }
+  }
+
+  return errors;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const config = JSON.parse(readFileSync(hookPath, 'utf8')) as unknown;
-  const errors = validateHookConfig(config);
+  const errors = validateRepoHookConfig(config);
 
   if (errors.length > 0) {
     console.error(errors.join('\n'));
     process.exitCode = 1;
   } else {
-    console.log(`Validated official hooks: ${requiredHooks.join(', ')}.`);
+    console.log(`Validated official hook schema and repo baseline hooks: ${requiredHooks.join(', ')}.`);
   }
 }

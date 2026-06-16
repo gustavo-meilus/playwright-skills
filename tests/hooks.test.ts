@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateHookConfig } from '../scripts/copilot/validate-hooks.js';
+import { validateHookConfig, validateRepoHookConfig } from '../scripts/copilot/validate-hooks.js';
 
 const officialConfig = {
   version: 1,
@@ -70,16 +70,32 @@ describe('validateHookConfig', () => {
     expect(errors).toContain('hooks.preToolUse must be an array.');
   });
 
-  it('requires every hook entry to have a type', () => {
+  it('accepts command hook entries without an explicit type', () => {
     const errors = validateHookConfig({
-      ...officialConfig,
+      version: 1,
       hooks: {
-        ...officialConfig.hooks,
         postToolUse: [{ command: 'node scripts/copilot/hooks/post-tool-validate.mjs' }]
       }
     });
 
-    expect(errors).toContain('hooks.postToolUse[0] must include type.');
+    expect(errors).toEqual([]);
+  });
+
+  it('accepts partial official configs and http hook entries', () => {
+    const errors = validateHookConfig({
+      version: 1,
+      hooks: {
+        postToolUse: [
+          {
+            type: 'http',
+            url: 'https://hooks.example.com/copilot',
+            timeoutSec: 30
+          }
+        ]
+      }
+    });
+
+    expect(errors).toEqual([]);
   });
 
   it('requires prompt entries to include prompt text', () => {
@@ -104,5 +120,24 @@ describe('validateHookConfig', () => {
     });
 
     expect(errors).toContain('hooks.errorOccurred[0] with type "command" must include command, bash, or powershell.');
+  });
+
+  it('requires repo baseline events separately from official schema validation', () => {
+    const errors = validateRepoHookConfig({
+      version: 1,
+      hooks: {
+        sessionStart: [
+          {
+            type: 'prompt',
+            prompt: 'Local Cornerstone Playwright Copilot ecosystem active.'
+          }
+        ]
+      }
+    });
+
+    expect(errors).toContain('Missing hooks.userPromptSubmitted.');
+    expect(errors).toContain('Missing hooks.preToolUse.');
+    expect(errors).toContain('Missing hooks.postToolUse.');
+    expect(errors).toContain('Missing hooks.errorOccurred.');
   });
 });
