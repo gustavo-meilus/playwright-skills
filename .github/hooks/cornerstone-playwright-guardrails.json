@@ -1,30 +1,39 @@
 {
-  "sessionStart": {
-    "message": "Local Cornerstone Playwright Copilot ecosystem active. Use .github/agents and .github/skills."
-  },
-  "userPromptSubmitted": {
-    "classify": {
-      "generate tests": "playwright-controller + playwright-generate-scenario",
-      "fix failing test": "playwright-healer + playwright-heal-failure",
-      "annotations": "playwright-annotation-agent",
-      "coverage gaps": "playwright-coverage-analyst"
-    }
-  },
-  "preToolUse": {
-    "warningOnly": true,
-    "guards": [
-      "scripts/copilot/guards/detect-networkidle-sleeps.ts",
-      "scripts/copilot/guards/detect-fixme-only-healing.ts"
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "type": "prompt",
+        "prompt": "Local Cornerstone Playwright Copilot ecosystem active. Use .github/agents and .github/skills."
+      }
+    ],
+    "userPromptSubmitted": [
+      {
+        "type": "command",
+        "command": "node scripts/copilot/hooks/classify-prompt.mjs",
+        "timeoutSec": 10
+      }
+    ],
+    "preToolUse": [
+      {
+        "type": "command",
+        "command": "node scripts/copilot/hooks/pre-tool-guard.mjs",
+        "timeoutSec": 10
+      }
+    ],
+    "postToolUse": [
+      {
+        "type": "command",
+        "command": "node scripts/copilot/hooks/post-tool-validate.mjs",
+        "timeoutSec": 10
+      }
+    ],
+    "errorOccurred": [
+      {
+        "type": "command",
+        "command": "node scripts/copilot/hooks/error-report.mjs",
+        "timeoutSec": 10
+      }
     ]
-  },
-  "postToolUse": {
-    "warningOnly": true,
-    "guards": [
-      "scripts/copilot/guards/detect-unannotated-tests.ts",
-      "scripts/copilot/annotation/validate-pw-annotations.ts"
-    ]
-  },
-  "errorOccurred": {
-    "reportDirectory": "docs/reports"
   }
 }

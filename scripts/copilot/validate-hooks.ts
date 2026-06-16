@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 const hookPath = '.github/hooks/cornerstone-playwright-guardrails.json';
 const requiredHooks = ['sessionStart', 'userPromptSubmitted', 'preToolUse', 'postToolUse', 'errorOccurred'] as const;
@@ -92,12 +93,14 @@ export function validateHookConfig(config: unknown): string[] {
   return errors;
 }
 
-const config = JSON.parse(readFileSync(hookPath, 'utf8')) as unknown;
-const errors = validateHookConfig(config);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const config = JSON.parse(readFileSync(hookPath, 'utf8')) as unknown;
+  const errors = validateHookConfig(config);
 
-if (errors.length > 0) {
-  console.error(errors.join('\n'));
-  process.exitCode = 1;
-} else {
-  console.log(`Validated official hooks: ${requiredHooks.join(', ')}.`);
+  if (errors.length > 0) {
+    console.error(errors.join('\n'));
+    process.exitCode = 1;
+  } else {
+    console.log(`Validated official hooks: ${requiredHooks.join(', ')}.`);
+  }
 }
