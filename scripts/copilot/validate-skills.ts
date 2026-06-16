@@ -5,6 +5,7 @@ const root = '.github/skills';
 const required = [
   'cornerstone-startup',
   'playwright-setup-map',
+  'playwright-plan-from-prd',
   'playwright-generate-scenario',
   'playwright-heal-failure',
   'playwright-spec-review',
