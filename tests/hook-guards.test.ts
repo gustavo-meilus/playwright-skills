@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decidePreToolUse } from '../scripts/copilot/hooks/pre-tool-guard.js';
+import { collectGuardFindings, extractSpecPath } from '../scripts/copilot/hooks/post-tool-validate.js';
 
 describe('decidePreToolUse', () => {
   it('allows tool calls that do not touch spec files', () => {
@@ -45,5 +46,27 @@ describe('decidePreToolUse', () => {
   it('defaults to allow on unparseable input', () => {
     const decision = decidePreToolUse(undefined);
     expect(decision.permissionDecision).toBe('allow');
+  });
+});
+
+describe('collectGuardFindings', () => {
+  it('returns no findings for clean source', () => {
+    const findings = collectGuardFindings('tests/x.spec.ts', "await expect(page.getByRole('button')).toBeVisible();");
+    expect(findings).toEqual([]);
+  });
+
+  it('reports unsafe waits as strings', () => {
+    const findings = collectGuardFindings('tests/x.spec.ts', 'await page.waitForTimeout(1000);');
+    expect(findings.join(' ')).toContain('waitForTimeout');
+  });
+});
+
+describe('extractSpecPath', () => {
+  it('finds a spec path inside toolArgs', () => {
+    expect(extractSpecPath({ toolArgs: { path: 'tests/login.spec.ts' } })).toBe('tests/login.spec.ts');
+  });
+
+  it('returns undefined when no spec path is present', () => {
+    expect(extractSpecPath({ toolArgs: { command: 'ls' } })).toBeUndefined();
   });
 });
