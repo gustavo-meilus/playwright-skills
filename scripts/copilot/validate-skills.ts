@@ -28,7 +28,8 @@ export const REQUIRED_SKILLS = [
   'playwright-requesting-code-review',
   'playwright-receiving-code-review',
   'playwright-executing-plans',
-  'playwright-annotation-quality-review'
+  'playwright-annotation-quality-review',
+  'playwright-cli'
 ];
 
 export const SOURCE_ADAPTED_SKILLS = [
@@ -46,7 +47,8 @@ export const SOURCE_ADAPTED_SKILLS = [
   'playwright-requesting-code-review',
   'playwright-receiving-code-review',
   'playwright-executing-plans',
-  'playwright-verification-before-completion'
+  'playwright-verification-before-completion',
+  'playwright-cli'
 ];
 
 type Frontmatter = {

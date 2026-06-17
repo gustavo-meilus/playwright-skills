@@ -11,7 +11,8 @@ Primary workflow:
 5. Use `playwright-test-driven-development` or `playwright-tdd` for behavior protected by tests.
 6. Generate one scenario at a time with `playwright-generate-scenario`.
 7. Heal one failing test at a time with `playwright-heal-failure`.
-8. Run annotation validation, annotation quality review, spec review, quality review, and evidence reporting before completion.
+8. Use the vendored `playwright-cli` skill for token-efficient browser exploration, generation, and debug-attach during planning, generation, and healing.
+9. Run annotation validation, annotation quality review, spec review, quality review, and evidence reporting before completion.
 
 Rules:
 
