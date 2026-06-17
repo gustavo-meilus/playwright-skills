@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { describe, expect, it } from 'vitest';
@@ -39,6 +39,23 @@ describe('Copilot skill inventory validation', () => {
       'playwright-executing-plans',
       'playwright-annotation-quality-review',
       'playwright-cli'
+    ]);
+  });
+
+  it('vendors the exact 10 playwright-cli reference files', () => {
+    const dir = '.github/skills/playwright-cli/references';
+    expect(existsSync(dir)).toBe(true);
+    expect(readdirSync(dir).sort()).toEqual([
+      'element-attributes.md',
+      'playwright-tests.md',
+      'request-mocking.md',
+      'running-code.md',
+      'session-management.md',
+      'spec-driven-testing.md',
+      'storage-state.md',
+      'test-generation.md',
+      'tracing.md',
+      'video-recording.md'
     ]);
   });
 
