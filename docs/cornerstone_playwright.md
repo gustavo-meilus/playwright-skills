@@ -308,6 +308,8 @@ Regenerate after Playwright upgrades.
 
 ### 5.2 Install playwright-cli skills
 
+This skill is also vendored locally at `.github/skills/playwright-cli/` so Copilot CLI discovers it without a separate install. The commands below remain valid for standalone CLI use.
+
 Use for coding agents that benefit from token-efficient commands:
 
 ```bash
