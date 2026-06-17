@@ -3,35 +3,41 @@
   "hooks": {
     "sessionStart": [
       {
-        "type": "prompt",
-        "prompt": "Local Cornerstone Playwright Copilot ecosystem active. Use .github/agents and .github/skills."
+        "type": "command",
+        "bash": "npx tsx scripts/copilot/hooks/session-start.ts",
+        "powershell": "npx tsx scripts/copilot/hooks/session-start.ts",
+        "timeoutSec": 10
       }
     ],
     "userPromptSubmitted": [
       {
         "type": "command",
-        "command": "node scripts/copilot/hooks/classify-prompt.mjs",
+        "bash": "npx tsx scripts/copilot/hooks/classify-prompt.ts",
+        "powershell": "npx tsx scripts/copilot/hooks/classify-prompt.ts",
         "timeoutSec": 10
       }
     ],
     "preToolUse": [
       {
         "type": "command",
-        "command": "node scripts/copilot/hooks/pre-tool-guard.mjs",
+        "bash": "npx tsx scripts/copilot/hooks/pre-tool-guard.ts",
+        "powershell": "npx tsx scripts/copilot/hooks/pre-tool-guard.ts",
         "timeoutSec": 10
       }
     ],
     "postToolUse": [
       {
         "type": "command",
-        "command": "node scripts/copilot/hooks/post-tool-validate.mjs",
+        "bash": "npx tsx scripts/copilot/hooks/post-tool-validate.ts",
+        "powershell": "npx tsx scripts/copilot/hooks/post-tool-validate.ts",
         "timeoutSec": 10
       }
     ],
     "errorOccurred": [
       {
         "type": "command",
-        "command": "node scripts/copilot/hooks/error-report.mjs",
+        "bash": "npx tsx scripts/copilot/hooks/error-report.ts",
+        "powershell": "npx tsx scripts/copilot/hooks/error-report.ts",
         "timeoutSec": 10
       }
     ]
