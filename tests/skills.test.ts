@@ -37,7 +37,8 @@ describe('Copilot skill inventory validation', () => {
       'playwright-requesting-code-review',
       'playwright-receiving-code-review',
       'playwright-executing-plans',
-      'playwright-annotation-quality-review'
+      'playwright-annotation-quality-review',
+      'playwright-cli'
     ]);
   });
 

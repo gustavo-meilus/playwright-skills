@@ -161,7 +161,35 @@ git commit -m "feat: vendor playwright-cli SKILL.md with source adaptation note"
 - Create: `.github/skills/playwright-cli/references/tracing.md`
 - Create: `.github/skills/playwright-cli/references/video-recording.md`
 
-- [ ] **Step 1: Fetch all 10 references byte-faithfully**
+- [ ] **Step 1: Write the failing pinned-references test**
+
+In `tests/skills.test.ts`, add `existsSync` and `readdirSync` to the `node:fs` import if not already present, then add this test inside the `describe('Copilot skill inventory validation', ...)` block:
+
+```ts
+  it('vendors the exact 10 playwright-cli reference files', () => {
+    const dir = '.github/skills/playwright-cli/references';
+    expect(existsSync(dir)).toBe(true);
+    expect(readdirSync(dir).sort()).toEqual([
+      'element-attributes.md',
+      'playwright-tests.md',
+      'request-mocking.md',
+      'running-code.md',
+      'session-management.md',
+      'spec-driven-testing.md',
+      'storage-state.md',
+      'test-generation.md',
+      'tracing.md',
+      'video-recording.md'
+    ]);
+  });
+```
+
+- [ ] **Step 2: Run the test to verify it fails**
+
+Run: `npm test -- tests/skills.test.ts`
+Expected: FAIL — `vendors the exact 10 playwright-cli reference files` fails because the directory has no files yet.
+
+- [ ] **Step 3: Fetch all 10 references byte-faithfully**
 
 ```bash
 base=https://raw.githubusercontent.com/microsoft/playwright-cli/main/skills/playwright-cli/references
@@ -174,27 +202,22 @@ done
 
 Expected: 10 files created, no curl errors (exit 0).
 
-- [ ] **Step 2: Verify all 10 files exist and are non-empty**
-
-Run: `ls -1 .github/skills/playwright-cli/references | wc -l`
-Expected: `10`
+- [ ] **Step 4: Confirm no empty files and do NOT edit the references**
 
 Run: `find .github/skills/playwright-cli/references -name '*.md' -empty`
 Expected: no output (no empty files).
 
-- [ ] **Step 3: Do NOT edit the reference files**
-
 The references stay byte-faithful — no frontmatter, no `Source adaptation:` marker, no edits. The validator never inspects them.
 
-- [ ] **Step 4: Run the full inventory test — now green**
+- [ ] **Step 5: Run the full inventory test — now green**
 
 Run: `npm test -- tests/skills.test.ts`
-Expected: ALL tests PASS, including `accepts the repository skill inventory after implementation` (the `playwright-cli` directory now has a valid `SKILL.md`).
+Expected: ALL tests PASS, including `vendors the exact 10 playwright-cli reference files` and `accepts the repository skill inventory after implementation`.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
-git add .github/skills/playwright-cli/references
+git add tests/skills.test.ts .github/skills/playwright-cli/references
 git commit -m "feat: vendor playwright-cli reference docs"
 ```
 
