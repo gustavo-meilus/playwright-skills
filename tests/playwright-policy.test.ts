@@ -114,6 +114,27 @@ describe('Playwright policy pack validation', () => {
 
     expect(result.errors).toContain('EXCEPTIONS.md must define active records for referenced PW-EX-* ids: PW-EX-001.');
   });
+
+  it('allows active exception records with fenced YAML metadata', () => {
+    const root = createMinimalPolicyPack('2026-06-18', [
+      '## PW-EX-001 - Active record',
+      '',
+      '```yaml',
+      'id: PW-EX-001',
+      'rule: PW-PIT-POM-001',
+      'status: active',
+      '```',
+      ''
+    ].join('\n'));
+    writeFileSync(join(root, 'TEAM_PRACTICES.md'), 'This references active exception PW-EX-001.\n');
+
+    const result = validatePolicyPack({
+      policyRoot: root,
+      generatedRoot: join(root, 'generated')
+    });
+
+    expect(result.errors).not.toContain('EXCEPTIONS.md must define active records for referenced PW-EX-* ids: PW-EX-001.');
+  });
 });
 
 function createMinimalPolicyPack(lastReviewed: string, activeExceptionRecords = '') {

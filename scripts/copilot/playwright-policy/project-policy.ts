@@ -223,7 +223,7 @@ function stripFencedCodeBlocks(content: string) {
 }
 
 function parseActiveExceptionIds(content: string) {
-  const visible = stripFencedCodeBlocks(content);
+  const visible = stripContainerFencedBlocks(content);
   const records = visible.split(/^##\s+(PW-EX-\d{3})\b/gm);
   const active = new Set<string>();
 
@@ -237,6 +237,33 @@ function parseActiveExceptionIds(content: string) {
   }
 
   return active;
+}
+
+function stripContainerFencedBlocks(content: string) {
+  const lines = content.replace(/\r\n/g, '\n').split('\n');
+  const kept: string[] = [];
+  let closingFence: string | null = null;
+
+  for (const line of lines) {
+    const fence = line.match(/^(`{4,}|~{4,})/);
+
+    if (closingFence) {
+      if (line.startsWith(closingFence)) {
+        closingFence = null;
+      }
+
+      continue;
+    }
+
+    if (fence) {
+      closingFence = fence[1];
+      continue;
+    }
+
+    kept.push(line);
+  }
+
+  return kept.join('\n');
 }
 
 function validateCoreRuleMetadata(content: string) {
