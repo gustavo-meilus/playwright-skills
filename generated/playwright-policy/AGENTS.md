@@ -24,7 +24,7 @@ Generated from `skills/playwright-policy`. Do not hand edit; update canonical fi
 - Keep tests isolated and independently runnable.
 - Prefer resilient Playwright locators in this order: role, label/text/placeholder/alt/title, configured test id, scoped CSS, XPath by exception only.
 - Use web-first locator assertions for UI state.
-- Treat authentication state and artifacts as security-sensitive.
+- Treat authentication state and artifacts as security-sensitive. Do not commit session-bearing storage state or sensitive auth artifacts.
 - Prefer local locators and minimal helpers over POM or POM-equivalent indirection.
 
 ## Official Core Rules

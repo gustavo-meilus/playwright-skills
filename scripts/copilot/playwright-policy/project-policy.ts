@@ -81,7 +81,7 @@ export function buildAdapterSnapshot(snapshot: PolicySnapshot, targetHost: 'agen
     '- Keep tests isolated and independently runnable.',
     '- Prefer resilient Playwright locators in this order: role, label/text/placeholder/alt/title, configured test id, scoped CSS, XPath by exception only.',
     '- Use web-first locator assertions for UI state.',
-    '- Treat authentication state and artifacts as security-sensitive.',
+    '- Treat authentication state and artifacts as security-sensitive. Do not commit session-bearing storage state or sensitive auth artifacts.',
     '- Prefer local locators and minimal helpers over POM or POM-equivalent indirection.',
     '',
     '## Official Core Rules',
@@ -109,7 +109,7 @@ export function validatePolicyPack(options: PolicyValidationOptions = {}): Polic
   const policyRoot = options.policyRoot ?? 'skills/playwright-policy';
   const generatedRoot = options.generatedRoot ?? 'generated/playwright-policy';
   const generatedAt = options.generatedAt ?? '2026-06-18T00:00:00.000Z';
-  const currentDate = options.currentDate ?? '2026-06-18';
+  const currentDate = options.currentDate ?? new Date().toISOString().slice(0, 10);
   const errors: string[] = [];
   const warnings: string[] = [];
 
@@ -128,14 +128,15 @@ export function validatePolicyPack(options: PolicyValidationOptions = {}): Polic
   }
 
   const exceptionsContent = readFileSync(join(policyRoot, 'EXCEPTIONS.md'), 'utf8');
-  const activeExceptions = stripFencedCodeBlocks(exceptionsContent);
+  const activeExceptions = parseActiveExceptionIds(exceptionsContent);
   const allContent = readPolicyTree(policyRoot).replace(exceptionsContent, '');
-  const exceptions = extractIds(activeExceptions, /PW-EX-\d{3}/g);
   const referencedExceptions = extractIds(stripFencedCodeBlocks(allContent), /PW-EX-\d{3}/g);
-  const undefinedExceptions = [...referencedExceptions].filter((id) => !exceptions.has(id));
+  const undefinedExceptions = [...referencedExceptions].filter((id) => !activeExceptions.has(id));
 
   if (undefinedExceptions.length > 0) {
-    errors.push('EXCEPTIONS.md must define every referenced PW-EX-* id.');
+    errors.push(
+      `EXCEPTIONS.md must define active records for referenced PW-EX-* ids: ${undefinedExceptions.sort().join(', ')}.`
+    );
   }
 
   const coreRulesContent = readFileSync(join(policyRoot, 'CORE_RULES.md'), 'utf8');
@@ -195,7 +196,47 @@ function readPolicyTree(policyRoot: string) {
 }
 
 function stripFencedCodeBlocks(content: string) {
-  return content.replace(/```[\s\S]*?```/g, '');
+  const lines = content.replace(/\r\n/g, '\n').split('\n');
+  const kept: string[] = [];
+  let closingFence: string | null = null;
+
+  for (const line of lines) {
+    const fence = line.match(/^(\s*)(`{3,}|~{3,})/);
+
+    if (closingFence) {
+      if (line.trimStart().startsWith(closingFence)) {
+        closingFence = null;
+      }
+
+      continue;
+    }
+
+    if (fence) {
+      closingFence = fence[2];
+      continue;
+    }
+
+    kept.push(line);
+  }
+
+  return kept.join('\n');
+}
+
+function parseActiveExceptionIds(content: string) {
+  const visible = stripFencedCodeBlocks(content);
+  const records = visible.split(/^##\s+(PW-EX-\d{3})\b/gm);
+  const active = new Set<string>();
+
+  for (let index = 1; index < records.length; index += 2) {
+    const id = records[index];
+    const body = records[index + 1] ?? '';
+
+    if (/^\s*status:\s*active\s*$/m.test(body)) {
+      active.add(id);
+    }
+  }
+
+  return active;
 }
 
 function validateCoreRuleMetadata(content: string) {

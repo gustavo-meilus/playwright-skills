@@ -38,6 +38,7 @@ describe('Playwright policy pack validation', () => {
     expect(adapter).toContain('## Official Core Rules');
     expect(adapter).toContain('## Playwright Policy Review Rules');
     expect(adapter).toContain('## Drift Contract');
+    expect(adapter).toContain('Do not commit session-bearing storage state or sensitive auth artifacts.');
   });
 
   it('accepts the repository policy pack after implementation', () => {
@@ -78,11 +79,44 @@ describe('Playwright policy pack validation', () => {
       generatedRoot: join(root, 'generated')
     });
 
-    expect(result.errors).toContain('EXCEPTIONS.md must define every referenced PW-EX-* id.');
+    expect(result.errors).toContain('EXCEPTIONS.md must define active records for referenced PW-EX-* ids: PW-EX-123.');
+  });
+
+  it('ignores exception IDs inside four-backtick examples', () => {
+    const root = createMinimalPolicyPack('2026-06-18');
+    writeFileSync(join(root, 'TEAM_PRACTICES.md'), 'This references PW-EX-999 but the only record is fenced.\n');
+
+    const result = validatePolicyPack({
+      policyRoot: root,
+      generatedRoot: join(root, 'generated')
+    });
+
+    expect(result.errors).toContain('EXCEPTIONS.md must define active records for referenced PW-EX-* ids: PW-EX-999.');
+  });
+
+  it('requires referenced exception records to be active', () => {
+    const root = createMinimalPolicyPack('2026-06-18', [
+      '## PW-EX-001 - Expired record',
+      '',
+      '```yaml',
+      'id: PW-EX-001',
+      'rule: PW-PIT-POM-001',
+      'status: expired',
+      '```',
+      ''
+    ].join('\n'));
+    writeFileSync(join(root, 'TEAM_PRACTICES.md'), 'This references expired exception PW-EX-001.\n');
+
+    const result = validatePolicyPack({
+      policyRoot: root,
+      generatedRoot: join(root, 'generated')
+    });
+
+    expect(result.errors).toContain('EXCEPTIONS.md must define active records for referenced PW-EX-* ids: PW-EX-001.');
   });
 });
 
-function createMinimalPolicyPack(lastReviewed: string) {
+function createMinimalPolicyPack(lastReviewed: string, activeExceptionRecords = '') {
   const root = mkdtempSync(join(tmpdir(), 'playwright-policy-'));
   mkdirSync(join(root, 'skills', 'playwright'), { recursive: true });
   mkdirSync(join(root, 'skills', 'playwright-review'), { recursive: true });
@@ -123,6 +157,7 @@ function createMinimalPolicyPack(lastReviewed: string) {
       '# Exceptions',
       '',
       'No active exceptions.',
+      activeExceptionRecords,
       '',
       '````markdown',
       '## PW-EX-999 - Example only',
