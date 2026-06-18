@@ -7,6 +7,8 @@
     "test": "vitest run tests --exclude \"tests/fixtures/**\"",
     "typecheck": "tsc --noEmit",
     "validate:skills": "tsx scripts/copilot/validate-skills.ts",
+    "update:playwright-policy": "tsx scripts/copilot/project-playwright-policy.ts",
+    "validate:playwright-policy": "tsx scripts/copilot/validate-playwright-policy.ts",
     "validate:hooks": "tsx scripts/copilot/validate-hooks.ts",
     "guards": "tsx scripts/copilot/guards/detect-networkidle-sleeps.ts tests/fixtures && tsx scripts/copilot/guards/detect-fixme-only-healing.ts tests/fixtures && tsx scripts/copilot/guards/detect-unannotated-tests.ts tests/fixtures",
     "annotations:validate": "tsx scripts/copilot/annotation/validate-pw-annotations.ts tests/fixtures/annotated.spec.ts"
