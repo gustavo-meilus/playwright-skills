@@ -62,7 +62,7 @@ describe('Playwright policy pack validation', () => {
     expect(result.warnings).toContain('CORE_RULES.md has stale PW-CORE-* freshness metadata.');
   });
 
-  it('uses deterministic freshness validation by default', () => {
+  it('uses the current UTC date for freshness validation by default', () => {
     const root = createMinimalPolicyPack('2026-06-18');
 
     vi.useFakeTimers();
@@ -73,7 +73,7 @@ describe('Playwright policy pack validation', () => {
       generatedRoot: join(root, 'generated')
     });
 
-    expect(result.warnings).not.toContain('CORE_RULES.md has stale PW-CORE-* freshness metadata.');
+    expect(result.warnings).toContain('CORE_RULES.md has stale PW-CORE-* freshness metadata.');
   });
 
   it('blocks adapter drift', () => {
