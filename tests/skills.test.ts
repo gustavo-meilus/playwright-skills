@@ -121,6 +121,143 @@ describe('Copilot skill inventory validation', () => {
     expect(result.errors).toContain('playwright-brainstorming: frontmatter name must match directory.');
     expect(result.errors).toContain('playwright-brainstorming: frontmatter description is required.');
     expect(result.errors).toContain('playwright-brainstorming: source-adapted skills must include a Source adaptation note.');
+    expect(result.errors).toHaveLength(3);
+  });
+
+  it('reports invalid playwright-cli reference boundaries through the validator', () => {
+    const root = mkdirSkillFixture({
+      'playwright-cli': [
+        '---',
+        'name: playwright-cli',
+        'description: Use Playwright CLI safely.',
+        '---',
+        '',
+        'Source adaptation: Copied from Playwright CLI guidance.'
+      ].join('\n')
+    });
+    mkdirSync(join(root, 'playwright-cli', 'upstream-references'), { recursive: true });
+    mkdirSync(join(root, 'playwright-cli', 'local-references'), { recursive: true });
+    writeFileSync(join(root, 'playwright-cli', 'upstream-references', 'running-code.md'), 'Upstream snapshot');
+    writeFileSync(
+      join(root, 'playwright-cli', 'local-references', 'running-code.md'),
+      "Use page.waitForTimeout and waitForLoadState('networkidle')"
+    );
+
+    const result = validateSkillInventory(root, ['playwright-cli'], ['playwright-cli']);
+
+    expect(result.errors).toContain(
+      'playwright-cli: upstream-references must contain the exact 10 upstream files.'
+    );
+    expect(result.errors).toContain(
+      'playwright-cli: local-references must contain README.md, running-code.md, and video-recording.md.'
+    );
+    expect(result.errors).toContain(
+      "playwright-cli: local-references must not contain waitForLoadState('networkidle')."
+    );
+    expect(result.errors).toContain('playwright-cli: local-references must not contain page.waitForTimeout.');
+    expect(result.errors).toContain(
+      'playwright-cli: local running-code.md must include auth safety text: Auth State Safety.'
+    );
+  });
+
+  it('reports invalid expected local reference entries without throwing', () => {
+    const root = mkdirSkillFixture({
+      'playwright-cli': [
+        '---',
+        'name: playwright-cli',
+        'description: Use Playwright CLI safely.',
+        '---',
+        '',
+        'Source adaptation: Copied from Playwright CLI guidance.'
+      ].join('\n')
+    });
+    mkdirSync(join(root, 'playwright-cli', 'upstream-references'), { recursive: true });
+    mkdirSync(join(root, 'playwright-cli', 'local-references', 'running-code.md'), { recursive: true });
+
+    for (const file of [
+      'element-attributes.md',
+      'playwright-tests.md',
+      'request-mocking.md',
+      'running-code.md',
+      'session-management.md',
+      'spec-driven-testing.md',
+      'storage-state.md',
+      'test-generation.md',
+      'tracing.md',
+      'video-recording.md'
+    ]) {
+      writeFileSync(join(root, 'playwright-cli', 'upstream-references', file), 'Upstream snapshot');
+    }
+
+    writeFileSync(join(root, 'playwright-cli', 'local-references', 'README.md'), 'Local references');
+    writeFileSync(join(root, 'playwright-cli', 'local-references', 'video-recording.md'), 'Video guidance');
+
+    const result = validateSkillInventory(root, ['playwright-cli'], ['playwright-cli']);
+
+    expect(result.errors).toContain('playwright-cli: local reference must be a file: running-code.md.');
+    expect(result.errors).toContain(
+      'playwright-cli: local running-code.md must include auth safety text: Auth State Safety.'
+    );
+  });
+
+  it('reports reference roots that are files without throwing', () => {
+    const root = mkdirSkillFixture({
+      'playwright-cli': [
+        '---',
+        'name: playwright-cli',
+        'description: Use Playwright CLI safely.',
+        '---',
+        '',
+        'Source adaptation: Copied from Playwright CLI guidance.'
+      ].join('\n')
+    });
+    mkdirSync(join(root, 'playwright-cli', 'upstream-references'), { recursive: true });
+    writeFileSync(join(root, 'playwright-cli', 'local-references'), 'not a directory');
+
+    const result = validateSkillInventory(root, ['playwright-cli'], ['playwright-cli']);
+
+    expect(result.errors).toContain('playwright-cli: local-references must be a directory.');
+  });
+
+  it('reports upstream reference entries that are not files', () => {
+    const root = mkdirSkillFixture({
+      'playwright-cli': [
+        '---',
+        'name: playwright-cli',
+        'description: Use Playwright CLI safely.',
+        '---',
+        '',
+        'Source adaptation: Copied from Playwright CLI guidance.'
+      ].join('\n')
+    });
+    mkdirSync(join(root, 'playwright-cli', 'upstream-references'), { recursive: true });
+    mkdirSync(join(root, 'playwright-cli', 'local-references'), { recursive: true });
+
+    for (const file of [
+      'element-attributes.md',
+      'playwright-tests.md',
+      'request-mocking.md',
+      'session-management.md',
+      'spec-driven-testing.md',
+      'storage-state.md',
+      'test-generation.md',
+      'tracing.md',
+      'video-recording.md'
+    ]) {
+      writeFileSync(join(root, 'playwright-cli', 'upstream-references', file), 'Upstream snapshot');
+    }
+
+    mkdirSync(join(root, 'playwright-cli', 'upstream-references', 'running-code.md'));
+    writeFileSync(join(root, 'playwright-cli', 'local-references', 'README.md'), 'Local references');
+    writeFileSync(
+      join(root, 'playwright-cli', 'local-references', 'running-code.md'),
+      'Auth State Safety\nDo not commit session-bearing storage state\nsafe fixture account\ntmp/playwright-auth'
+    );
+    writeFileSync(join(root, 'playwright-cli', 'local-references', 'video-recording.md'), 'Video guidance');
+
+    const result = validateSkillInventory(root, ['playwright-cli'], ['playwright-cli']);
+
+    expect(result.errors).toContain('playwright-cli: upstream reference must be a file: running-code.md.');
   });
 
   it('accepts the repository skill inventory after implementation', () => {

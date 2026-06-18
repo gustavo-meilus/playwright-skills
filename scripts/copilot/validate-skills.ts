@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -50,6 +50,21 @@ export const SOURCE_ADAPTED_SKILLS = [
   'playwright-verification-before-completion',
   'playwright-cli'
 ];
+
+const PLAYWRIGHT_CLI_UPSTREAM_REFERENCES = [
+  'element-attributes.md',
+  'playwright-tests.md',
+  'request-mocking.md',
+  'running-code.md',
+  'session-management.md',
+  'spec-driven-testing.md',
+  'storage-state.md',
+  'test-generation.md',
+  'tracing.md',
+  'video-recording.md'
+];
+
+const PLAYWRIGHT_CLI_LOCAL_REFERENCES = ['README.md', 'running-code.md', 'video-recording.md'];
 
 type Frontmatter = {
   name?: string;
@@ -137,11 +152,102 @@ export function validateSkillInventory(
     }
   }
 
+  if (required.includes('playwright-cli') && !missing.includes('playwright-cli')) {
+    validatePlaywrightCliReferences(root, errors);
+  }
+
   return {
     errors,
     warnings,
     validatedCount: required.length - missing.length
   };
+}
+
+function validatePlaywrightCliReferences(root: string, errors: string[]) {
+  const skillRoot = join(root, 'playwright-cli');
+  const upstreamRoot = join(skillRoot, 'upstream-references');
+  const localRoot = join(skillRoot, 'local-references');
+
+  if (!existsSync(upstreamRoot)) {
+    errors.push('playwright-cli: missing upstream-references directory.');
+    return;
+  }
+
+  if (!statSync(upstreamRoot).isDirectory()) {
+    errors.push('playwright-cli: upstream-references must be a directory.');
+    return;
+  }
+
+  if (!existsSync(localRoot)) {
+    errors.push('playwright-cli: missing local-references directory.');
+    return;
+  }
+
+  if (!statSync(localRoot).isDirectory()) {
+    errors.push('playwright-cli: local-references must be a directory.');
+    return;
+  }
+
+  const upstreamFiles = readdirSync(upstreamRoot).sort();
+  const localFiles = readdirSync(localRoot).sort();
+
+  if (JSON.stringify(upstreamFiles) !== JSON.stringify(PLAYWRIGHT_CLI_UPSTREAM_REFERENCES)) {
+    errors.push('playwright-cli: upstream-references must contain the exact 10 upstream files.');
+  }
+
+  for (const file of PLAYWRIGHT_CLI_UPSTREAM_REFERENCES) {
+    const path = join(upstreamRoot, file);
+
+    if (existsSync(path) && !statSync(path).isFile()) {
+      errors.push(`playwright-cli: upstream reference must be a file: ${file}.`);
+    }
+  }
+
+  if (JSON.stringify(localFiles) !== JSON.stringify(PLAYWRIGHT_CLI_LOCAL_REFERENCES)) {
+    errors.push('playwright-cli: local-references must contain README.md, running-code.md, and video-recording.md.');
+  }
+
+  const readableLocalFiles = PLAYWRIGHT_CLI_LOCAL_REFERENCES.filter((file) => {
+    const path = join(localRoot, file);
+
+    if (!existsSync(path)) {
+      return false;
+    }
+
+    if (!statSync(path).isFile()) {
+      errors.push(`playwright-cli: local reference must be a file: ${file}.`);
+      return false;
+    }
+
+    return true;
+  });
+
+  const localContent = readableLocalFiles.map((file) => readFileSync(join(localRoot, file), 'utf8')).join('\n');
+
+  for (const prohibited of [
+    "waitForLoadState('networkidle')",
+    'waitForLoadState("networkidle")',
+    'page.waitForTimeout'
+  ]) {
+    if (localContent.includes(prohibited)) {
+      errors.push(`playwright-cli: local-references must not contain ${prohibited}.`);
+    }
+  }
+
+  const runningCode = readableLocalFiles.includes('running-code.md')
+    ? readFileSync(join(localRoot, 'running-code.md'), 'utf8')
+    : '';
+
+  for (const required of [
+    'Auth State Safety',
+    'Do not commit session-bearing storage state',
+    'safe fixture account',
+    'tmp/playwright-auth'
+  ]) {
+    if (!runningCode.includes(required)) {
+      errors.push(`playwright-cli: local running-code.md must include auth safety text: ${required}.`);
+    }
+  }
 }
 
 function runCli() {
