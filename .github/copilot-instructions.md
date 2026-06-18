@@ -20,6 +20,9 @@ Rules:
 - Use `playwright-requesting-code-review` before declaring substantial implementation complete.
 - Use `playwright-receiving-code-review` before applying review feedback.
 - Use `playwright-handoff` when a future session needs exact continuation context.
+- Use the generated Playwright policy adapter at `generated/playwright-policy/github-copilot-instructions.md` for test authoring and review policy.
+- Treat `skills/playwright-policy` as canonical source; do not hand-edit generated policy adapter snapshots.
+- Run `npm run validate:playwright-policy` after changing policy files or generated adapters.
 - Prefer Playwright user-facing locators: role, label, text, placeholder, alt text, title, and test id.
 - Prefer auto-retrying Playwright assertions.
 - Do not use `page.waitForTimeout`.
@@ -43,4 +46,10 @@ Quality review:
 Annotation review:
 Risks:
 Follow-ups:
+```
+
+Playwright policy validation:
+
+```powershell
+npm run validate:playwright-policy
 ```
