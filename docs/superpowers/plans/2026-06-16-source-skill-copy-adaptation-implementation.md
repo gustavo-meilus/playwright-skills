@@ -34,8 +34,9 @@
 - Modify `docs/agents/cornerstone-playwright.md`: document source skill copy scope, official docs alignment, and new workflow gates.
 - Create `skills/playwright-policy/skills/playwright/SKILL.md`: canonical always-on Playwright authoring policy derived from official Playwright docs and the Ponytail adapter pattern.
 - Create `skills/playwright-policy/skills/playwright-review/SKILL.md`: canonical structured review policy for changed Playwright TypeScript tests and support code.
+- Create `skills/playwright-policy/CORE_RULES.md`: explicit `PW-CORE-*` official Playwright rule records with source URLs, source sections, observed dates, and freshness metadata.
 - Create `skills/playwright-policy/TEAM_PRACTICES.md`: repository-team policy records for enforceable and advisory `PW-BP-*` and `PW-PIT-*` rules.
-- Create `skills/playwright-policy/EXCEPTIONS.md`: centralized `PW-EX-*` exception registry with non-waivable serial-test rule.
+- Create `skills/playwright-policy/EXCEPTIONS.md`: centralized `PW-EX-*` exception registry with no active placeholder exceptions and a documented example format.
 - Create `skills/playwright-policy/SCHEMA.md`: human-readable schema for `PW-CORE-*`, `PW-BP-*`, `PW-PIT-*`, `PW-EX-*`, adapter metadata, and optional baseline records.
 - Create `skills/playwright-policy/PROJECTION_CONTRACT.md`: projection and drift contract for generated host adapter snapshots.
 - Create `skills/playwright-policy/VERSIONING.md`: semantic policy versioning rules.
@@ -43,9 +44,10 @@
 - Create `generated/playwright-policy/AGENTS.md`: committed generated adapter snapshot for generic agent hosts.
 - Create `generated/playwright-policy/github-copilot-instructions.md`: committed generated adapter snapshot for GitHub Copilot repository instructions.
 - Create `scripts/copilot/playwright-policy/project-policy.ts`: deterministic projection helper and validation library for canonical policy files and adapter snapshots.
-- Create `scripts/copilot/validate-playwright-policy.ts`: CLI wrapper for policy validation.
+- Create `scripts/copilot/project-playwright-policy.ts`: explicit generator for committed adapter snapshots.
+- Create `scripts/copilot/validate-playwright-policy.ts`: read-only CLI wrapper for policy validation.
 - Create `tests/playwright-policy.test.ts`: Vitest coverage for schema, exceptions, checksum drift, generated adapter metadata, and policy text expectations.
-- Modify `package.json`: add `validate:playwright-policy`.
+- Modify `package.json`: add `update:playwright-policy` and `validate:playwright-policy`.
 - Modify `.github/copilot-instructions.md`: point Copilot users at the generated policy adapter and policy validation gate.
 - Modify `docs/agents/cornerstone-playwright.md`: document Ponytail-style policy pack architecture and Playwright official-docs grounding.
 
@@ -894,6 +896,7 @@ describe('Playwright Ponytail-style policy pack', () => {
     expect(CANONICAL_POLICY_FILES).toEqual([
       'skills/playwright/SKILL.md',
       'skills/playwright-review/SKILL.md',
+      'CORE_RULES.md',
       'TEAM_PRACTICES.md',
       'EXCEPTIONS.md',
       'SCHEMA.md',
@@ -933,17 +936,36 @@ describe('Playwright Ponytail-style policy pack', () => {
     expect(result.errors).toEqual([]);
   });
 
+  it('warns when official Playwright core-rule freshness is stale in consumer validation', () => {
+    const root = mkdtempSync(join(tmpdir(), 'playwright-policy-stale-'));
+    const policyRoot = join(root, 'skills/playwright-policy');
+    const generatedRoot = join(root, 'generated/playwright-policy');
+
+    createMinimalPolicyPack(policyRoot, '2026-01-01');
+    mkdirSync(generatedRoot, { recursive: true });
+    const snapshot = buildPolicySnapshot(policyRoot, '2026-06-18T00:00:00.000Z');
+    writeFileSync(join(generatedRoot, 'AGENTS.md'), buildAdapterSnapshot(snapshot, 'agents'));
+    writeFileSync(join(generatedRoot, 'github-copilot-instructions.md'), buildAdapterSnapshot(snapshot, 'github-copilot'));
+
+    const result = validatePolicyPack({
+      policyRoot,
+      generatedRoot,
+      generatedAt: '2026-06-18T00:00:00.000Z',
+      currentDate: '2026-06-18'
+    });
+
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toContain('CORE_RULES.md has stale PW-CORE-* freshness metadata.');
+  });
+
   it('reports adapter drift and invalid exception references', () => {
     const root = mkdtempSync(join(tmpdir(), 'playwright-policy-'));
     const policyRoot = join(root, 'skills/playwright-policy');
     const generatedRoot = join(root, 'generated/playwright-policy');
 
-    for (const file of CANONICAL_POLICY_FILES) {
-      mkdirSync(join(policyRoot, file, '..'), { recursive: true });
-      writeFileSync(join(policyRoot, file), `# ${file}\n\nPW-EX-999\n`);
-    }
+    createMinimalPolicyPack(policyRoot, '2026-06-18');
+    writeFileSync(join(policyRoot, 'skills/playwright/SKILL.md'), '# playwright\n\nPW-EX-999\n');
 
-    writeFileSync(join(policyRoot, 'package.json'), JSON.stringify({ version: '0.1.0' }));
     mkdirSync(generatedRoot, { recursive: true });
     writeFileSync(join(generatedRoot, 'AGENTS.md'), 'hand edited snapshot');
     writeFileSync(join(generatedRoot, 'github-copilot-instructions.md'), 'hand edited snapshot');
@@ -959,6 +981,39 @@ describe('Playwright Ponytail-style policy pack', () => {
     expect(result.errors).toContain('generated/playwright-policy/github-copilot-instructions.md has adapter drift.');
   });
 });
+
+function createMinimalPolicyPack(policyRoot: string, lastReviewed: string) {
+  const files: Record<string, string> = {
+    'skills/playwright/SKILL.md': '# playwright\n',
+    'skills/playwright-review/SKILL.md': '# playwright-review\n',
+    'CORE_RULES.md': [
+      '# Core Rules',
+      '',
+      '```yaml',
+      'id: PW-CORE-001',
+      'type: core',
+      'severity: blocker',
+      'sourceUrl: https://playwright.dev/docs/best-practices',
+      'sourceSection: Testing philosophy',
+      `lastReviewed: ${lastReviewed}`,
+      'docVersionOrDateObserved: 2026-06-18',
+      'rationale: Tests should verify user-visible behavior.',
+      '```'
+    ].join('\n'),
+    'TEAM_PRACTICES.md': '# Team Practices\n',
+    'EXCEPTIONS.md': '# Exceptions\n\nNo active exceptions.\n\n```md\nPW-EX-999 example only\n```\n',
+    'SCHEMA.md': '# Schema\n\nPW-CORE-*\nPW-BP-*\nPW-PIT-*\nPW-EX-*\n',
+    'PROJECTION_CONTRACT.md': '# Projection Contract\n',
+    'VERSIONING.md': '# Versioning\n'
+  };
+
+  for (const [file, content] of Object.entries(files)) {
+    mkdirSync(join(policyRoot, file, '..'), { recursive: true });
+    writeFileSync(join(policyRoot, file), content);
+  }
+
+  writeFileSync(join(policyRoot, 'package.json'), JSON.stringify({ version: '0.1.0' }));
+}
 ```
 
 - [ ] **Step 2: Run the test to verify it fails**
@@ -987,6 +1042,7 @@ Expected: commit succeeds with only `tests/playwright-policy.test.ts`.
 **Files:**
 - Create: `skills/playwright-policy/skills/playwright/SKILL.md`
 - Create: `skills/playwright-policy/skills/playwright-review/SKILL.md`
+- Create: `skills/playwright-policy/CORE_RULES.md`
 - Create: `skills/playwright-policy/TEAM_PRACTICES.md`
 - Create: `skills/playwright-policy/EXCEPTIONS.md`
 - Create: `skills/playwright-policy/SCHEMA.md`
@@ -1172,9 +1228,97 @@ Notes include optional simplification, readability suggestions, and style cleanu
 Flag POM-equivalent patterns even when no class is named "Page Object." POM-equivalent modules often own locators, navigation, page state, assertions, broad user flows, or hide user-observable behavior from the spec.
 ````
 
-- [ ] **Step 4: Create team practices, exceptions, schema, projection contract, and versioning docs**
+- [ ] **Step 4: Create official core rules, team practices, exceptions, schema, projection contract, and versioning docs**
 
-Create these files with the exact names and headings:
+Create `skills/playwright-policy/CORE_RULES.md`:
+
+````md
+# Core Rules
+
+## Purpose
+
+Explicit `PW-CORE-*` records manually curated from official Playwright docs. Official docs are the normative baseline. Freshness expires after 90 days in consumer validation as a warning.
+
+## PW-CORE-001 - Test user-visible behavior
+
+```yaml
+id: PW-CORE-001
+type: core
+severity: blocker
+sourceUrl: https://playwright.dev/docs/best-practices
+sourceSection: Testing philosophy
+lastReviewed: 2026-06-18
+docVersionOrDateObserved: 2026-06-18
+rationale: Playwright tests should validate behavior visible to users or observable at meaningful system boundaries rather than implementation details.
+```
+
+## PW-CORE-002 - Keep tests isolated and independently runnable
+
+```yaml
+id: PW-CORE-002
+type: core
+severity: blocker
+sourceUrl: https://playwright.dev/docs/best-practices
+sourceSection: Make tests as isolated as possible
+lastReviewed: 2026-06-18
+docVersionOrDateObserved: 2026-06-18
+rationale: Tests must not depend on execution order or shared mutable state.
+```
+
+## PW-CORE-003 - Prefer resilient user-facing locators
+
+```yaml
+id: PW-CORE-003
+type: core
+severity: blocker
+sourceUrl: https://playwright.dev/docs/best-practices
+sourceSection: Use locators
+lastReviewed: 2026-06-18
+docVersionOrDateObserved: 2026-06-18
+rationale: Locators should be resilient and based on how users perceive the page where possible.
+```
+
+## PW-CORE-004 - Use web-first assertions and locator APIs
+
+```yaml
+id: PW-CORE-004
+type: core
+severity: blocker
+sourceUrl: https://playwright.dev/docs/best-practices
+sourceSection: Use web first assertions
+lastReviewed: 2026-06-18
+docVersionOrDateObserved: 2026-06-18
+rationale: Web-first assertions auto-retry and reduce flaky UI-state checks.
+```
+
+## PW-CORE-005 - Treat authentication state as security-sensitive
+
+```yaml
+id: PW-CORE-005
+type: core
+severity: blocker
+sourceUrl: https://playwright.dev/docs/auth
+sourceSection: Introduction
+lastReviewed: 2026-06-18
+docVersionOrDateObserved: 2026-06-18
+rationale: Stored browser state can contain sensitive cookies and headers and must not be casually checked in or exposed through artifacts.
+```
+
+## PW-CORE-006 - Avoid ElementHandle for test interactions
+
+```yaml
+id: PW-CORE-006
+type: core
+severity: blocker
+sourceUrl: https://playwright.dev/docs/api/class-elementhandle
+sourceSection: ElementHandle
+lastReviewed: 2026-06-18
+docVersionOrDateObserved: 2026-06-18
+rationale: Locator APIs are preferred because they support Playwright auto-waiting and web-first patterns.
+```
+````
+
+Create these remaining files with the exact names and headings:
 
 `skills/playwright-policy/TEAM_PRACTICES.md`:
 
@@ -1242,7 +1386,7 @@ Helpers, fixtures, and classes must not own broad page behavior, page state, nav
 
 `skills/playwright-policy/EXCEPTIONS.md`:
 
-````md
+`````md
 # Exceptions
 
 ## Purpose
@@ -1253,6 +1397,10 @@ Centralized exception registry. Exceptions are waivers, not alternative standard
 
 Each exception must include `id`, `rule`, `scope`, `reason`, `owner`, `expiry` or `reviewTrigger`, `status`, `created`, and `lastReviewed`.
 
+## Active Exceptions
+
+No active exceptions.
+
 ## Code Reference Format
 
 Code may reference an exception only by stable ID, such as `PW-EX-001`. The full justification must live here, not inline.
@@ -1261,6 +1409,11 @@ Code may reference an exception only by stable ID, such as `PW-EX-001`. The full
 
 Serial mode is prohibited and not waivable. A large single E2E test may be approved instead when continuity is the behavior under test.
 
+## Example Format
+
+This example is documentation only and is ignored by validation because it is inside a fenced code block.
+
+````md
 ## PW-EX-001 - Checkout continuity journey
 
 ```yaml
@@ -1280,6 +1433,7 @@ expires: null
 
 This exception allows one large E2E test. It does not allow serial mode.
 ````
+`````
 
 `skills/playwright-policy/SCHEMA.md`:
 
@@ -1353,7 +1507,7 @@ Consuming repositories may allow automatic patch and minor update proposals. Maj
 
 ## Package Contents
 
-The upstream policy package ships only canonical files: `skills/playwright/SKILL.md`, `skills/playwright-review/SKILL.md`, `TEAM_PRACTICES.md`, `EXCEPTIONS.md`, `SCHEMA.md`, `PROJECTION_CONTRACT.md`, and `VERSIONING.md`.
+The upstream policy package ships only canonical files: `skills/playwright/SKILL.md`, `skills/playwright-review/SKILL.md`, `CORE_RULES.md`, `TEAM_PRACTICES.md`, `EXCEPTIONS.md`, `SCHEMA.md`, `PROJECTION_CONTRACT.md`, and `VERSIONING.md`.
 ````
 
 - [ ] **Step 5: Run the focused policy test and verify it fails on missing validator/projections**
@@ -1381,6 +1535,7 @@ Expected: commit succeeds with the canonical policy package files.
 
 **Files:**
 - Create: `scripts/copilot/playwright-policy/project-policy.ts`
+- Create: `scripts/copilot/project-playwright-policy.ts`
 - Create: `scripts/copilot/validate-playwright-policy.ts`
 - Modify: `package.json`
 - Test: `tests/playwright-policy.test.ts`
@@ -1391,12 +1546,13 @@ Create `scripts/copilot/playwright-policy/project-policy.ts`:
 
 ```ts
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 export const CANONICAL_POLICY_FILES = [
   'skills/playwright/SKILL.md',
   'skills/playwright-review/SKILL.md',
+  'CORE_RULES.md',
   'TEAM_PRACTICES.md',
   'EXCEPTIONS.md',
   'SCHEMA.md',
@@ -1415,6 +1571,7 @@ export type PolicyValidationOptions = {
   policyRoot?: string;
   generatedRoot?: string;
   generatedAt?: string;
+  currentDate?: string;
 };
 
 export type PolicyValidationResult = {
@@ -1471,6 +1628,11 @@ export function buildAdapterSnapshot(snapshot: PolicySnapshot, targetHost: 'agen
     '- Treat authentication state and artifacts as security-sensitive.',
     '- Prefer local locators and minimal helpers over POM or POM-equivalent indirection.',
     '',
+    '## Official Core Rules',
+    '',
+    '- `CORE_RULES.md` contains checksum-tracked `PW-CORE-*` records for official Playwright guidance.',
+    '- Consumer validation warns when official-doc freshness metadata is older than 90 days.',
+    '',
     '## Playwright Policy Review Rules',
     '',
     '- Review changed tests, fixtures, helpers, auth setup, Playwright config, and CI-relevant settings.',
@@ -1491,6 +1653,7 @@ export function validatePolicyPack(options: PolicyValidationOptions = {}): Polic
   const policyRoot = options.policyRoot ?? 'skills/playwright-policy';
   const generatedRoot = options.generatedRoot ?? 'generated/playwright-policy';
   const generatedAt = options.generatedAt ?? '2026-06-18T00:00:00.000Z';
+  const currentDate = options.currentDate ?? '2026-06-18';
   const errors: string[] = [];
   const warnings: string[] = [];
 
@@ -1508,13 +1671,26 @@ export function validatePolicyPack(options: PolicyValidationOptions = {}): Polic
     return { errors, warnings };
   }
 
-  const allContent = readPolicyTree(policyRoot);
-  const exceptions = extractIds(readFileSync(join(policyRoot, 'EXCEPTIONS.md'), 'utf8'), /PW-EX-\d{3}/g);
-  const referencedExceptions = extractIds(allContent.replace(readFileSync(join(policyRoot, 'EXCEPTIONS.md'), 'utf8'), ''), /PW-EX-\d{3}/g);
+  const exceptionsContent = readFileSync(join(policyRoot, 'EXCEPTIONS.md'), 'utf8');
+  const activeExceptions = stripFencedCodeBlocks(exceptionsContent);
+  const allContent = readPolicyTree(policyRoot).replace(exceptionsContent, '');
+  const exceptions = extractIds(activeExceptions, /PW-EX-\d{3}/g);
+  const referencedExceptions = extractIds(stripFencedCodeBlocks(allContent), /PW-EX-\d{3}/g);
   const undefinedExceptions = [...referencedExceptions].filter((id) => !exceptions.has(id));
 
   if (undefinedExceptions.length > 0) {
     errors.push('EXCEPTIONS.md must define every referenced PW-EX-* id.');
+  }
+
+  const coreRulesContent = readFileSync(join(policyRoot, 'CORE_RULES.md'), 'utf8');
+  const coreRuleMetadataErrors = validateCoreRuleMetadata(coreRulesContent);
+
+  for (const error of coreRuleMetadataErrors) {
+    errors.push(error);
+  }
+
+  if (hasStaleCoreRules(coreRulesContent, currentDate)) {
+    warnings.push('CORE_RULES.md has stale PW-CORE-* freshness metadata.');
   }
 
   for (const required of ['PW-CORE-*', 'PW-BP-*', 'PW-PIT-*', 'PW-EX-*']) {
@@ -1558,9 +1734,74 @@ function extractIds(content: string, pattern: RegExp) {
 function readPolicyTree(policyRoot: string) {
   return CANONICAL_POLICY_FILES.map((file) => readFileSync(join(policyRoot, file), 'utf8')).join('\n');
 }
+
+function stripFencedCodeBlocks(content: string) {
+  return content.replace(/```[\s\S]*?```/g, '');
+}
+
+function validateCoreRuleMetadata(content: string) {
+  const errors: string[] = [];
+  const records = content.split(/^## PW-CORE-/gm).slice(1);
+  const requiredFields = [
+    'id:',
+    'type: core',
+    'severity: blocker',
+    'sourceUrl:',
+    'sourceSection:',
+    'lastReviewed:',
+    'docVersionOrDateObserved:',
+    'rationale:'
+  ];
+
+  for (const record of records) {
+    const id = `PW-CORE-${record.split(/\s/)[0]}`;
+
+    for (const field of requiredFields) {
+      if (!record.includes(field)) {
+        errors.push(`CORE_RULES.md ${id} missing ${field}`);
+      }
+    }
+  }
+
+  if (records.length === 0) {
+    errors.push('CORE_RULES.md must define at least one PW-CORE-* record.');
+  }
+
+  return errors;
+}
+
+function hasStaleCoreRules(content: string, currentDate: string) {
+  const current = new Date(`${currentDate}T00:00:00.000Z`).getTime();
+  const reviewedDates = [...content.matchAll(/lastReviewed:\s*(\d{4}-\d{2}-\d{2})/g)].map((match) => match[1]);
+
+  return reviewedDates.some((date) => {
+    const reviewed = new Date(`${date}T00:00:00.000Z`).getTime();
+    const ageInDays = Math.floor((current - reviewed) / 86_400_000);
+    return ageInDays > 90;
+  });
+}
 ```
 
-- [ ] **Step 2: Add the CLI wrapper**
+- [ ] **Step 2: Add the explicit adapter projection command**
+
+Create `scripts/copilot/project-playwright-policy.ts`:
+
+```ts
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { buildAdapterSnapshot, buildPolicySnapshot } from './playwright-policy/project-policy.js';
+
+const generatedRoot = 'generated/playwright-policy';
+const snapshot = buildPolicySnapshot('skills/playwright-policy', '2026-06-18T00:00:00.000Z');
+
+mkdirSync(generatedRoot, { recursive: true });
+writeFileSync(join(generatedRoot, 'AGENTS.md'), buildAdapterSnapshot(snapshot, 'agents'));
+writeFileSync(join(generatedRoot, 'github-copilot-instructions.md'), buildAdapterSnapshot(snapshot, 'github-copilot'));
+
+console.log('Projected Playwright policy adapters.');
+```
+
+- [ ] **Step 3: Add the CLI wrapper**
 
 Create `scripts/copilot/validate-playwright-policy.ts`:
 
@@ -1584,11 +1825,12 @@ if (result.errors.length > 0) {
 }
 ```
 
-- [ ] **Step 3: Add the npm validation script**
+- [ ] **Step 4: Add the npm update and validation scripts**
 
 Modify `package.json` scripts to include:
 
 ```json
+"update:playwright-policy": "tsx scripts/copilot/project-playwright-policy.ts",
 "validate:playwright-policy": "tsx scripts/copilot/validate-playwright-policy.ts"
 ```
 
@@ -1599,6 +1841,7 @@ The scripts block should contain:
   "test": "vitest run tests --exclude \"tests/fixtures/**\"",
   "typecheck": "tsc --noEmit",
   "validate:skills": "tsx scripts/copilot/validate-skills.ts",
+  "update:playwright-policy": "tsx scripts/copilot/project-playwright-policy.ts",
   "validate:playwright-policy": "tsx scripts/copilot/validate-playwright-policy.ts",
   "validate:hooks": "tsx scripts/copilot/validate-hooks.ts",
   "guards": "tsx scripts/copilot/guards/detect-networkidle-sleeps.ts tests/fixtures && tsx scripts/copilot/guards/detect-fixme-only-healing.ts tests/fixtures && tsx scripts/copilot/guards/detect-unannotated-tests.ts tests/fixtures",
@@ -1606,7 +1849,7 @@ The scripts block should contain:
 }
 ```
 
-- [ ] **Step 4: Run the focused policy test and verify it fails on missing generated adapters**
+- [ ] **Step 5: Run the focused policy test and verify it fails on missing generated adapters**
 
 Run:
 
@@ -1616,12 +1859,12 @@ npm test -- tests/playwright-policy.test.ts
 
 Expected: FAIL only because `generated/playwright-policy/AGENTS.md` and `generated/playwright-policy/github-copilot-instructions.md` do not exist.
 
-- [ ] **Step 5: Commit the validator**
+- [ ] **Step 6: Commit the validator and projector**
 
 Run:
 
 ```powershell
-git add scripts/copilot/playwright-policy/project-policy.ts scripts/copilot/validate-playwright-policy.ts package.json package-lock.json
+git add scripts/copilot/playwright-policy/project-policy.ts scripts/copilot/project-playwright-policy.ts scripts/copilot/validate-playwright-policy.ts package.json package-lock.json
 git commit -m "feat: validate Playwright policy projections"
 ```
 
@@ -1634,21 +1877,17 @@ Expected: commit succeeds with validator code and package script updates. If `pa
 - Create: `generated/playwright-policy/github-copilot-instructions.md`
 - Test: `tests/playwright-policy.test.ts`
 
-- [ ] **Step 1: Generate adapter snapshot content using the projection helper**
+- [ ] **Step 1: Generate adapter snapshots with the explicit update command**
 
-Run this read-only generation preview command:
+Run:
 
 ```powershell
-node --import tsx -e "import { buildPolicySnapshot, buildAdapterSnapshot } from './scripts/copilot/playwright-policy/project-policy.ts'; const snapshot = buildPolicySnapshot('skills/playwright-policy', '2026-06-18T00:00:00.000Z'); console.log(buildAdapterSnapshot(snapshot, 'agents'));"
+npm run update:playwright-policy
 ```
 
-Expected: stdout begins with YAML frontmatter containing `sourcePackageVersion: 0.1.0`, `targetHost: agents`, and `sourceChecksums:`.
+Expected: PASS with `Projected Playwright policy adapters.` and creates `generated/playwright-policy/AGENTS.md` plus `generated/playwright-policy/github-copilot-instructions.md`.
 
-- [ ] **Step 2: Create both generated adapter snapshot files**
-
-Create `generated/playwright-policy/AGENTS.md` using `buildAdapterSnapshot(snapshot, 'agents')` with `generatedAt` fixed to `2026-06-18T00:00:00.000Z`.
-
-Create `generated/playwright-policy/github-copilot-instructions.md` using `buildAdapterSnapshot(snapshot, 'github-copilot')` with `generatedAt` fixed to `2026-06-18T00:00:00.000Z`.
+- [ ] **Step 2: Inspect generated adapter snapshot metadata**
 
 Both files must contain these sections:
 
@@ -1656,6 +1895,14 @@ Both files must contain these sections:
 ## Playwright Policy Authoring Rules
 ## Playwright Policy Review Rules
 ## Drift Contract
+```
+
+Both files must also contain deterministic metadata:
+
+```yaml
+sourcePackageVersion: 0.1.0
+generatedAt: 2026-06-18T00:00:00.000Z
+sourceChecksums:
 ```
 
 - [ ] **Step 3: Run focused policy tests**
@@ -1729,6 +1976,7 @@ Canonical files:
 
 - `skills/playwright-policy/skills/playwright/SKILL.md`
 - `skills/playwright-policy/skills/playwright-review/SKILL.md`
+- `skills/playwright-policy/CORE_RULES.md`
 - `skills/playwright-policy/TEAM_PRACTICES.md`
 - `skills/playwright-policy/EXCEPTIONS.md`
 - `skills/playwright-policy/SCHEMA.md`
@@ -1741,6 +1989,12 @@ Validation command:
 
 ```powershell
 npm run validate:playwright-policy
+```
+
+Projection update command:
+
+```powershell
+npm run update:playwright-policy
 ```
 
 This follows Ponytail's portability pattern: reusable behavior lives in canonical `skills/` files, host-specific files are adapters, and drift between canonical policy and adapters is a blocker.
@@ -1818,7 +2072,17 @@ npm run validate:skills
 
 Expected: PASS with the current required skill count.
 
-- [ ] **Step 4: Run Playwright policy validation**
+- [ ] **Step 4: Regenerate Playwright policy adapters**
+
+Run:
+
+```powershell
+npm run update:playwright-policy
+```
+
+Expected: PASS with `Projected Playwright policy adapters.` and no unexpected git diff if adapters were already current.
+
+- [ ] **Step 5: Run Playwright policy validation**
 
 Run:
 
@@ -1828,7 +2092,7 @@ npm run validate:playwright-policy
 
 Expected: PASS with `Validated Playwright policy pack.`
 
-- [ ] **Step 5: Run hook validation**
+- [ ] **Step 6: Run hook validation**
 
 Run:
 
@@ -1838,7 +2102,7 @@ npm run validate:hooks
 
 Expected: PASS.
 
-- [ ] **Step 6: Run guard validation**
+- [ ] **Step 7: Run guard validation**
 
 Run:
 
@@ -1848,7 +2112,7 @@ npm run guards
 
 Expected: PASS.
 
-- [ ] **Step 7: Run annotation validation**
+- [ ] **Step 8: Run annotation validation**
 
 Run:
 
@@ -1858,7 +2122,7 @@ npm run annotations:validate
 
 Expected: PASS.
 
-- [ ] **Step 8: Inspect git status and log**
+- [ ] **Step 9: Inspect git status and log**
 
 Run:
 
@@ -1869,7 +2133,7 @@ git log --oneline -12
 
 Expected: worktree clean, branch ahead of `origin/main` by the existing source-skill commits plus policy-pack implementation commits.
 
-- [ ] **Step 9: Push the branch**
+- [ ] **Step 10: Push the branch**
 
 Run:
 
@@ -1889,8 +2153,8 @@ Spec coverage:
 - Adds `playwright-annotation-quality-review`: covered by Task 5.
 - Updates validator and tests: covered by Tasks 1 and 2.
 - Updates docs and Copilot workflow: covered by Task 6.
-- Adds Ponytail-style canonical Playwright policy files: covered by Task 9.
-- Adds generated adapter snapshots and checksum drift validation: covered by Tasks 10 and 11.
+- Adds Ponytail-style canonical Playwright policy files including explicit `CORE_RULES.md`: covered by Task 9.
+- Adds generated adapter snapshots, explicit `update:playwright-policy`, and checksum drift validation: covered by Tasks 10 and 11.
 - Adds schema, exception, adapter, and policy validation coverage: covered by Tasks 8 and 10.
 - Adds policy docs and validation gate: covered by Task 12.
 - Runs acceptance commands: covered by Tasks 7 and 13.
