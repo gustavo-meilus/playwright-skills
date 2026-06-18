@@ -1,0 +1,6 @@
+{
+  "name": "@cornerstone/playwright-policy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Canonical Ponytail-style Playwright policy pack for authoring, reviewing, optimizing, and maintaining TypeScript Playwright tests."
+}
