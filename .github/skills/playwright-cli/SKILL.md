@@ -256,7 +256,7 @@ After each command, playwright-cli provides a snapshot of the current browser st
 - Page URL: https://example.com/
 - Page Title: Example Domain
 ### Snapshot
-[Snapshot](.playwright-cli/page-2026-02-14T19-22-42-679Z.yml)
+Snapshot: `.playwright-cli/page-2026-02-14T19-22-42-679Z.yml`
 ```
 
 You can also take a snapshot on demand using `playwright-cli snapshot` command. All the options below can be combined as needed.
@@ -391,28 +391,34 @@ playwright-cli show --annotate
 
 ## Specific tasks
 
-* **Running and Debugging Playwright tests** [references/playwright-tests.md](references/playwright-tests.md)
-* **Request mocking** [references/request-mocking.md](references/request-mocking.md)
-* **Running Playwright code** [references/running-code.md](references/running-code.md)
-* **Browser session management** [references/session-management.md](references/session-management.md)
-* **Spec-driven testing (plan / generate / heal)** [references/spec-driven-testing.md](references/spec-driven-testing.md)
-* **Storage state (cookies, localStorage)** [references/storage-state.md](references/storage-state.md)
-* **Test generation** [references/test-generation.md](references/test-generation.md)
-* **Tracing** [references/tracing.md](references/tracing.md)
-* **Video recording** [references/video-recording.md](references/video-recording.md)
-* **Inspecting element attributes** [references/element-attributes.md](references/element-attributes.md)
+Use local policy-safe references first:
+
+* **Running Playwright code safely** [local-references/running-code.md](local-references/running-code.md)
+* **Video recording safely** [local-references/video-recording.md](local-references/video-recording.md)
+
+Use upstream snapshots only for provenance or command coverage checks:
+
+* **Running and Debugging Playwright tests** [upstream-references/playwright-tests.md](upstream-references/playwright-tests.md)
+* **Request mocking** [upstream-references/request-mocking.md](upstream-references/request-mocking.md)
+* **Running Playwright code upstream snapshot** [upstream-references/running-code.md](upstream-references/running-code.md)
+* **Browser session management** [upstream-references/session-management.md](upstream-references/session-management.md)
+* **Spec-driven testing (plan / generate / heal)** [upstream-references/spec-driven-testing.md](upstream-references/spec-driven-testing.md)
+* **Storage state (cookies, localStorage)** [upstream-references/storage-state.md](upstream-references/storage-state.md)
+* **Test generation** [upstream-references/test-generation.md](upstream-references/test-generation.md)
+* **Tracing** [upstream-references/tracing.md](upstream-references/tracing.md)
+* **Video recording upstream snapshot** [upstream-references/video-recording.md](upstream-references/video-recording.md)
+* **Inspecting element attributes** [upstream-references/element-attributes.md](upstream-references/element-attributes.md)
 
 ## Cornerstone integration
 
-Source adaptation: Vendored verbatim from `microsoft/playwright-cli`
-(`skills/playwright-cli`). Frontmatter reduced to `name` + `description`;
-upstream command docs and the 10 `references/*.md` files are unchanged.
+Source adaptation: Vendored from `microsoft/playwright-cli` (`skills/playwright-cli`).
+Byte-faithful upstream reference snapshots live in `upstream-references/`.
+Cornerstone-local policy-safe guidance lives in `local-references/` and takes precedence when upstream examples conflict with this repository's Playwright policy.
 
 Use this skill for token-efficient browser control inside the Cornerstone loop:
 
-- Planning/generation/healing: drive `playwright-cli` per
-  `references/spec-driven-testing.md` (plan → generate → heal), starting from
-  `tests/seed.spec.ts`.
-- After any generated or healed test, run the spec review then the quality
-  review gates before claiming completion.
+- Planning/generation/healing: drive `playwright-cli` per upstream spec-driven testing guidance, starting from `tests/seed.spec.ts`.
+- For custom code, waits, auth state, and video examples, use `local-references/`.
+- After any generated or healed test, run the spec review then the quality review gates before claiming completion.
 - Never add arbitrary sleeps and never use `networkidle`.
+- Treat storage state, cookies, credentials, traces, screenshots, and videos as security-sensitive artifacts.

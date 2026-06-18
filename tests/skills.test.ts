@@ -42,10 +42,12 @@ describe('Copilot skill inventory validation', () => {
     ]);
   });
 
-  it('vendors the exact 10 playwright-cli reference files', () => {
-    const dir = '.github/skills/playwright-cli/references';
-    expect(existsSync(dir)).toBe(true);
-    expect(readdirSync(dir).sort()).toEqual([
+  it('keeps the exact 10 upstream playwright-cli reference snapshots separate from local guidance', () => {
+    const upstreamDir = '.github/skills/playwright-cli/upstream-references';
+    const localDir = '.github/skills/playwright-cli/local-references';
+
+    expect(existsSync(upstreamDir)).toBe(true);
+    expect(readdirSync(upstreamDir).sort()).toEqual([
       'element-attributes.md',
       'playwright-tests.md',
       'request-mocking.md',
@@ -57,10 +59,13 @@ describe('Copilot skill inventory validation', () => {
       'tracing.md',
       'video-recording.md'
     ]);
+
+    expect(existsSync(localDir)).toBe(true);
+    expect(readdirSync(localDir).sort()).toEqual(['README.md', 'running-code.md', 'video-recording.md']);
   });
 
-  it('does not teach prohibited Playwright waits in vendored references', () => {
-    const referencesRoot = '.github/skills/playwright-cli/references';
+  it('does not teach prohibited waits in local Playwright CLI guidance', () => {
+    const referencesRoot = '.github/skills/playwright-cli/local-references';
     const content = readdirSync(referencesRoot)
       .map((file) => readFileSync(join(referencesRoot, file), 'utf8'))
       .join('\n');
@@ -68,6 +73,18 @@ describe('Copilot skill inventory validation', () => {
     expect(content).not.toContain("waitForLoadState('networkidle')");
     expect(content).not.toContain('waitForLoadState("networkidle")');
     expect(content).not.toContain('page.waitForTimeout');
+  });
+
+  it('teaches safe auth-state handling in local Playwright CLI guidance', () => {
+    const runningCode = readFileSync(
+      '.github/skills/playwright-cli/local-references/running-code.md',
+      'utf8'
+    );
+
+    expect(runningCode).toContain('Auth State Safety');
+    expect(runningCode).toContain('Do not commit session-bearing storage state');
+    expect(runningCode).toContain('safe fixture account');
+    expect(runningCode).toContain('tmp/playwright-auth');
   });
 
   it('parses official Copilot skill frontmatter fields', () => {
