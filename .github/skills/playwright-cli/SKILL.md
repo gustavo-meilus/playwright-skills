@@ -110,8 +110,13 @@ playwright-cli tab-select 0
 
 ```bash
 playwright-cli state-save
-playwright-cli state-save auth.json
-playwright-cli state-load auth.json
+playwright-cli state-save tmp/playwright-auth/auth.json
+playwright-cli state-load tmp/playwright-auth/auth.json
+```
+
+Treat saved storage state as security-sensitive. Use ignored temporary paths and do not commit session-bearing state.
+
+```bash
 
 # Cookies
 playwright-cli cookie-list

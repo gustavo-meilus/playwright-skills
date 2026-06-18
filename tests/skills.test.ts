@@ -87,6 +87,17 @@ describe('Copilot skill inventory validation', () => {
     expect(runningCode).toContain('tmp/playwright-auth');
   });
 
+  it('does not teach bare auth state paths in the Playwright CLI skill', () => {
+    const skill = readFileSync('.github/skills/playwright-cli/SKILL.md', 'utf8');
+    const gitignore = readFileSync('.gitignore', 'utf8');
+
+    expect(skill).not.toContain('state-save auth.json');
+    expect(skill).not.toContain('state-load auth.json');
+    expect(skill).toContain('state-save tmp/playwright-auth/auth.json');
+    expect(skill).toContain('state-load tmp/playwright-auth/auth.json');
+    expect(gitignore).toContain('tmp/playwright-auth/');
+  });
+
   it('parses official Copilot skill frontmatter fields', () => {
     const parsed = parseSkillMarkdown([
       '---',
