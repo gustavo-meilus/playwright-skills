@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { describe, expect, it } from 'vitest';
@@ -57,6 +57,17 @@ describe('Copilot skill inventory validation', () => {
       'tracing.md',
       'video-recording.md'
     ]);
+  });
+
+  it('does not teach prohibited Playwright waits in vendored references', () => {
+    const referencesRoot = '.github/skills/playwright-cli/references';
+    const content = readdirSync(referencesRoot)
+      .map((file) => readFileSync(join(referencesRoot, file), 'utf8'))
+      .join('\n');
+
+    expect(content).not.toContain("waitForLoadState('networkidle')");
+    expect(content).not.toContain('waitForLoadState("networkidle")');
+    expect(content).not.toContain('page.waitForTimeout');
   });
 
   it('parses official Copilot skill frontmatter fields', () => {

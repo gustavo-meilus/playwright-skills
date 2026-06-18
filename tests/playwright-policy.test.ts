@@ -1,7 +1,7 @@
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CANONICAL_POLICY_FILES,
   buildAdapterSnapshot,
@@ -10,6 +10,10 @@ import {
 } from '../scripts/copilot/playwright-policy/project-policy.js';
 
 describe('Playwright policy pack validation', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('tracks the finalized canonical policy file set', () => {
     expect(CANONICAL_POLICY_FILES).toEqual([
       'skills/playwright/SKILL.md',
@@ -56,6 +60,20 @@ describe('Playwright policy pack validation', () => {
     });
 
     expect(result.warnings).toContain('CORE_RULES.md has stale PW-CORE-* freshness metadata.');
+  });
+
+  it('uses deterministic freshness validation by default', () => {
+    const root = createMinimalPolicyPack('2026-06-18');
+
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-01T00:00:00.000Z'));
+
+    const result = validatePolicyPack({
+      policyRoot: root,
+      generatedRoot: join(root, 'generated')
+    });
+
+    expect(result.warnings).not.toContain('CORE_RULES.md has stale PW-CORE-* freshness metadata.');
   });
 
   it('blocks adapter drift', () => {

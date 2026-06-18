@@ -90,9 +90,14 @@ playwright-cli run-code "async page => {
 ## Wait Strategies
 
 ```bash
-# Wait for network idle
+# Wait for a specific response
 playwright-cli run-code "async page => {
-  await page.waitForLoadState('networkidle');
+  const responsePromise = page.waitForResponse(response =>
+    response.url().includes('/api/search') &&
+    response.status() === 200
+  );
+  await page.getByRole('button', { name: 'Search' }).click();
+  return await responsePromise;
 }"
 
 # Wait for specific element

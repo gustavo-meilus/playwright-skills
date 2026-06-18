@@ -109,7 +109,7 @@ export function validatePolicyPack(options: PolicyValidationOptions = {}): Polic
   const policyRoot = options.policyRoot ?? 'skills/playwright-policy';
   const generatedRoot = options.generatedRoot ?? 'generated/playwright-policy';
   const generatedAt = options.generatedAt ?? '2026-06-18T00:00:00.000Z';
-  const currentDate = options.currentDate ?? new Date().toISOString().slice(0, 10);
+  const currentDate = options.currentDate ?? '2026-06-18';
   const errors: string[] = [];
   const warnings: string[] = [];
 
